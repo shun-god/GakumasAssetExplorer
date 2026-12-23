@@ -1,11 +1,51 @@
 let acb_basename = "";
 let acb_aliases = [];
 
+function preparePortraitDownloads(image, url) {
+    const name = info.name.replace(/\.unity3d$/i, "");
+    const width = Math.round(image.naturalHeight * 9 / 16);
+    const height = image.naturalHeight;
+    $("#downloadConvertedMedia")
+        .text(`Original PNG (${image.naturalWidth} × ${height})`)
+        .attr({ href: url, download: name + ".png" })
+        .removeClass("disabled btn-primary")
+        .addClass("btn-outline-primary");
+
+    $("#portraitDownload").prop("hidden", false);
+    const corrected = $("#downloadPortrait");
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    if (!context) {
+        corrected.text("9:16 PNG unavailable");
+        return;
+    }
+    context.imageSmoothingQuality = "high";
+    context.drawImage(image, 0, 0, width, height);
+    canvas.toBlob((blob) => {
+        if (!blob) {
+            corrected.text("9:16 PNG unavailable");
+            return;
+        }
+        corrected
+            .text(`9:16 PNG (${width} × ${height})`)
+            .attr({ href: URL.createObjectURL(blob), download: name + "_9x16.png" })
+            .removeClass("disabled");
+    }, "image/png");
+}
+
 function viewMediaPopulator(media, url, mimetype, mtime) {
     $("#uploadTime").text(mtime);
 
     if (mimetype.startsWith("image/")) {
-        media.append($("<img>").attr("src", url).attr("alt", info.name));
+        const image = $("<img>").attr("alt", info.name);
+        if (isIdolPortrait(info.name)) {
+            image.addClass("idol-portrait").one("load", function () {
+                preparePortraitDownloads(this, url);
+            });
+        }
+        media.append(image.attr("src", url));
     } else if (mimetype.startsWith("audio/")) {
         media.append(
             $("<audio>")

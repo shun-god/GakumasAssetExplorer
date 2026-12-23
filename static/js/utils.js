@@ -67,6 +67,11 @@ const SONG_ALIAS = {
     "char -003": "( 2024-25 Birthday Song )",
 };
 
+// Match both manifest names and search results with the Unity suffix.
+function isIdolPortrait(name) {
+    return /^img_general_cidol-.*_\d+-full(?:\.unity3d)?$/i.test(name);
+}
+
 function dumpErrorToConsole(...args) {
     console.error(...args);
 }

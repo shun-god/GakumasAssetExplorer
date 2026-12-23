@@ -93,6 +93,22 @@
     object-position: center;
 }
 
+/* Full P-idol textures are stored at 1:2 for display at 9:16. */
+.media-container:has(img.idol-portrait) {
+    aspect-ratio: auto;
+}
+
+.media-container img.idol-portrait {
+    width: auto;
+    height: 30rem;
+    aspect-ratio: 9 / 16;
+    object-fit: fill;
+}
+
+.media-container-search img.idol-portrait {
+    height: 10rem;
+}
+
 .media-content-view audio {
     display: block;
     width: 36rem;

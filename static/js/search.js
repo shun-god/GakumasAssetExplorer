@@ -156,6 +156,7 @@ function refreshCardContainer() {
                     media.append(
                         $("<img>")
                             .addClass("card-img-top media-content-search")
+                            .toggleClass("idol-portrait", isIdolPortrait(entry.name))
                             .attr("src", url)
                             .attr("alt", entry.name)
                     );
