@@ -68,11 +68,7 @@ const SONG_ALIAS = {
 };
 
 function dumpErrorToConsole(...args) {
-    var name_of_parent_function = arguments.callee.caller.name;
-    console.error("Error in " + name_of_parent_function);
-    args.forEach((arg) => {
-        console.error(arg);
-    });
+    console.error(...args);
 }
 
 /*
@@ -86,11 +82,34 @@ function dumpErrorToConsole(...args) {
         - media-content
 */
 
+// Each preview uses two HTTP/1.1 connections (progress and media).
+// Leave connections available for navigation and search.
+const pendingMedia = [];
+let activeMedia = 0;
+
 function progressedMediaDriver(type, id, container, mediaPopulator) {
+    pendingMedia.push({ type, id, container, mediaPopulator });
+    queueMicrotask(loadPendingMedia);
+}
+
+function loadPendingMedia() {
+    while (activeMedia < 2 && pendingMedia.length) {
+        const item = pendingMedia.shift();
+        // Search cards may have been replaced by a new page or sort order.
+        if (!item.container[0]?.isConnected) continue;
+        activeMedia++;
+        loadMedia(item).finally(() => {
+            activeMedia--;
+            loadPendingMedia();
+        });
+    }
+}
+
+function loadMedia({ type, id, container, mediaPopulator }) {
     const progress = container.find(".prog-container");
     const media = container.find(".media-content");
     let sse_src = progressDriver(type, id, progress, media);
-    getMediaBlobURL(type, id)
+    return getMediaBlobURL(type, id)
         .then(({ url, mimetype, mtime }) => {
             sse_src.close();
             progress.hide();
@@ -101,7 +120,7 @@ function progressedMediaDriver(type, id, container, mediaPopulator) {
             sse_src.close();
             progress.hide();
             media.show();
-            media.text("Failed to load media: " + error.message);
+            media.text("Failed to load media: " + (error.message || "Request failed"));
             dumpErrorToConsole(error);
         });
 }
@@ -173,20 +192,12 @@ function getMediaBlobURL(type, id) {
                 resolve({
                     url: URL.createObjectURL(blob),
                     mimetype: mimetype,
-                    mtime: mtime.replace(/ GMT.*/, ""),
+                    mtime: mtime?.replace(/ GMT.*/, "") || "Unknown",
                 });
             },
 
-            error: function (...args) {
-                dumpErrorToConsole(...args);
-                blob = new Blob(["An error occurred while fetching media."], {
-                    type: "text/plain",
-                });
-                reject({
-                    url: URL.createObjectURL(blob),
-                    mimetype: "text/plain",
-                    mtime: "Unknown",
-                });
+            error: function (request, status) {
+                reject(new Error(request.statusText || status));
             },
         });
     });

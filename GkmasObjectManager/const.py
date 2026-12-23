@@ -104,5 +104,6 @@ CHARACTER_ABBREVS = [
 ]
 
 # object deobfuscate
-GKMAS_UNITY_VERSION = "2022.3.21f1"
+# Bundles with stripped version metadata now use the Unity 6 texture layout.
+GKMAS_UNITY_VERSION = "6000.0.0f1"
 UNITY_SIGNATURE = b"UnityFS"
